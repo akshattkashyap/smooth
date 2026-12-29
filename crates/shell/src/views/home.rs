@@ -2,6 +2,7 @@
 use super::bar::{greeting, music_color};
 use crate::state::*;
 use crate::ui::*;
+use smooth_compose::reading::starts_rtl;
 use smooth_compose::{Align, Painter, TextStyle};
 use smooth_core::date::{countdown, minutes, part, Part};
 use smooth_core::i18n::{capital, pair, tr, weekday_short};
@@ -92,9 +93,15 @@ fn parts(st: &State, ctx: Ctx) -> Parts {
     let more = ((room - p.height(st, weeks)) / EVENT).max(0.0) as usize;
     p.events = st.agenda(st.day).len().min(EVENTS).min(1 + more).max(1);
     let most = SHORT + room - p.height(st, weeks);
-    // A longer list leaves the bar free, and a little air above the panel.
-    let roomy = needs(st).min(LIST_MOST).min(most - crate::layout::strip(st) - 16.0);
-    p.list = p.list.map(|_| most.min(LIST).max(roomy).max(SHORT));
+    p.list = p.list.map(|_| {
+        let compact = most.clamp(SHORT, LIST);
+        if on == Some(Tab::Lyrics) {
+            return compact;
+        }
+        // A longer list leaves the bar free, and a little air above the panel.
+        let roomy = needs(st).min(LIST_MOST).min(most - crate::layout::strip(st) - 16.0);
+        compact.max(roomy)
+    });
     p
 }
 /// How tall the list has to be for all that waits there. The same for every tab, so that they stay where they are when
@@ -493,9 +500,11 @@ fn lyrics_list(ui: &mut Ui, list: Rect) {
 fn lyric_body(ui: &mut Ui, mut area: Rect) {
     let (st, c) = (ui.st, ui.c);
     let (Some(lines), Some(track)) = (st.lyrics.as_deref(), st.music()) else { return };
-    let current = lyrics::line_at(lines, track.now());
+    let now = track.now();
+    let current = lyrics::line_at(lines, now);
     let anchor = current.unwrap_or(0);
     let animate = st.moves() && !st.saving() && c.edge.is_none();
+    let highlight = c.text.mix(music_color(st), 0.32);
     for (i, line) in lines.iter().enumerate() {
         let words = lyric_words(line);
         let row = area.cut_top(lyric_height(ui.p, words, area.w));
@@ -516,7 +525,7 @@ fn lyric_body(ui: &mut Ui, mut area: Rect) {
         if sweep {
             let rows = ui.p.text_rows(words, r, style);
             if !rows.is_empty() {
-                ui.out.lyric = Some(Lyric { r, text: words.to_string(), style, rows, start: line.at, end });
+                ui.out.lyric = Some(Lyric { r, text: words.to_string(), style: TextStyle { color: highlight, ..style }, rows, start: line.at, end });
             }
         }
         let color = if active && ui.out.lyric.is_none() {
@@ -525,14 +534,27 @@ fn lyric_body(ui: &mut Ui, mut area: Rect) {
             c.dim
         } else {
             c.text.alpha(match (active, i < anchor, i.abs_diff(anchor)) {
-                (true, _, _) => 0.66,
-                (_, false, 0 | 1) => 0.53,
+                (true, _, _) => 0.52,
+                (_, false, 0 | 1) => 0.45,
                 (_, true, 1) => 0.36,
                 (_, false, 2) => 0.32,
                 _ => 0.21,
             })
         };
         ui.p.text(words, r, TextStyle { color, ..style });
+        // Keep the sampled progress visible in the strip and in offscreen renders. The compositor advances it between paints.
+        if let Some(lyric) = ui.out.lyric.as_ref().filter(|_| active) {
+            let from_right = starts_rtl(words) != ui.p.mirrored();
+            for (row, start, end) in lyric.timed_rows() {
+                let width = row.w * Lyric::fraction(now, start, end);
+                if width > 0.0 {
+                    let x = if from_right { row.right() - width } else { row.x };
+                    ui.p.clip(rect(x, row.y, width, row.h));
+                    ui.p.text(words, r, lyric.style);
+                    ui.p.unclip();
+                }
+            }
+        }
     }
 }
 pub fn ago(st: &State, utc: i64) -> String {
@@ -876,6 +898,15 @@ mod tests {
         let seek = out.spots.iter().find(|s| matches!(s.act, Act::Seek(at) if at == 3.0)).unwrap();
         assert!(out.centre.unwrap().h > row_height(Tab::Lyrics));
         assert!(seek.r.contains(lyric.r.cx(), lyric.r.bottom() - 1.0));
+
+        let highlighted_pixels = |st: &State| {
+            let pixels = easel.gfx.offscreen(list.w.ceil() as u32, height.ceil() as u32, 1.0, |p| body(&mut Ui::new(p, st, ctx))).unwrap();
+            pixels.as_chunks::<4>().0.iter().filter(|pixel| pixel[3] >= 240).count()
+        };
+        let early = highlighted_pixels(&st);
+        st.track.as_mut().unwrap().position = 6.0;
+        assert!(early > 0 && highlighted_pixels(&st) > early);
+
         st.cfg.look.animations = smooth_core::config::Animations::Off;
         assert!(show(&st).lyric.is_none());
     }
@@ -932,6 +963,25 @@ mod tests {
         st.notes = notes(40);
         assert_eq!(list(&st, 1080.0), LIST_MOST);
         assert_eq!(list(&st, 680.0), LIST, "a low screen keeps it as it was");
+    }
+    #[test]
+    fn hidden_tabs_do_not_make_lyrics_taller() {
+        let mut st = state();
+        st.tab = Tab::Lyrics;
+        st.track = Some(song());
+        st.cfg.pill.lyrics = true;
+        let heights = |st: &State| [1080.0, 540.0].map(|h| parts(st, screen(h)).list.unwrap());
+        let compact = heights(&st);
+        assert_eq!(compact[0], LIST);
+
+        st.notes = notes(40);
+        assert_eq!(heights(&st), compact);
+        st.notes.clear();
+        st.todos = vec![smooth_core::store::Todo { text: "Buy milk".into(), day: st.day, done: false }; 40];
+        assert_eq!(heights(&st), compact);
+
+        st.tab = Tab::Todo;
+        assert_eq!(heights(&st)[0], LIST_MOST);
     }
     #[test]
     fn every_event_of_a_full_day_can_be_reached() {

@@ -853,23 +853,6 @@ pub fn view(p: &mut Painter, st: &State, ctx: Ctx, w: &What, r: Rect, scroll: f3
                 if let Some(c) = o.caret {
                     p.fill(c, 0.8, st.pal.accent);
                 }
-                if let (Some(lyric), Some(track)) = (o.lyric, st.music()) {
-                    let now = track.now();
-                    let rtl = smooth_compose::reading::starts_rtl(&lyric.text);
-                    let width = p.area().w;
-                    let local = |r: Rect| if st.rtl { r.mirror(width) } else { r };
-                    p.mirror(st.rtl);
-                    for (row, start, end) in lyric.timed_rows() {
-                        let w = row.w * Lyric::fraction(now, start, end);
-                        if w > 0.0 {
-                            let x = if rtl { row.right() - w } else { row.x };
-                            p.clip(local(rect(x, row.y, w, row.h)));
-                            p.text(&lyric.text, local(lyric.r), lyric.style);
-                            p.unclip();
-                        }
-                    }
-                    p.mirror(false);
-                }
             });
             p.unclip();
         }

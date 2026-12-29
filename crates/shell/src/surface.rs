@@ -256,7 +256,8 @@ impl Body {
     }
 
     fn highlight(&mut self, cx: &Cx) -> Result<()> {
-        if self.lyric.as_ref().map(|s| &s.lyric) != self.out.lyric.as_ref() {
+        let stale = self.lyric.as_ref().is_some_and(|s| s.rows.iter().any(|(row, _, _)| row.layer.stale()));
+        if stale || self.lyric.as_ref().map(|s| &s.lyric) != self.out.lyric.as_ref() {
             let kids = self.scroller.Children()?;
             if let Some(old) = self.lyric.take() {
                 for (reveal, _, _) in old.rows {
