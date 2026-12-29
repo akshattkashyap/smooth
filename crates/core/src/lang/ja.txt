@@ -301,6 +301,7 @@ Floating panels = フローティングパネル
 Open panels without moving the icons on the bar = バーのアイコンを動かさずにパネルを開く
 Hide by itself = 自動的に隠す
 Touch the screen edge to bring it back = 画面の端に触れると戻ります
+Glow at the screen edge = 画面端の光の効果
 Never = しない
 When in the way = 重なるとき
 Always = 常に

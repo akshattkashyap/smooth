@@ -301,6 +301,7 @@ Floating panels = Yüzen paneller
 Open panels without moving the icons on the bar = Panelleri çubuktaki simgeleri kaydırmadan aç
 Hide by itself = Otomatik gizle
 Touch the screen edge to bring it back = Göstermek için ekran kenarına gidin
+Glow at the screen edge = Ekran kenarında parlama
 Never = Asla
 When in the way = Pencere örtünce
 Always = Her zaman

@@ -298,6 +298,7 @@ Floating panels = Pływające panele
 Open panels without moving the icons on the bar = Otwieraj panele bez przesuwania ikon na pasku
 Hide by itself = Chowaj automatycznie
 Touch the screen edge to bring it back = Dotknij krawędzi ekranu, żeby wrócił
+Glow at the screen edge = Poświata na krawędzi ekranu
 Never = Nigdy
 When in the way = Gdy przeszkadza
 Always = Zawsze

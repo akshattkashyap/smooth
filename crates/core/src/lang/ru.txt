@@ -298,6 +298,7 @@ Floating panels = Плавающие панели
 Open panels without moving the icons on the bar = Открывать панели без сдвига значков
 Hide by itself = Скрывать автоматически
 Touch the screen edge to bring it back = Коснитесь края экрана, чтобы вернуть
+Glow at the screen edge = Свечение у края экрана
 Never = Никогда
 When in the way = Когда мешает
 Always = Всегда

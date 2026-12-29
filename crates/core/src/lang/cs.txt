@@ -299,6 +299,7 @@ Floating panels = Plovoucí panely
 Open panels without moving the icons on the bar = Otevírat panely bez posouvání ikon na liště
 Hide by itself = Skrývat automaticky
 Touch the screen edge to bring it back = Dotkněte se okraje obrazovky, aby se vrátila
+Glow at the screen edge = Záře na okraji obrazovky
 Never = Nikdy
 When in the way = Když překáží
 Always = Vždy

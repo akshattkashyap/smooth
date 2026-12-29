@@ -191,6 +191,7 @@ pub struct Bar {
     /// Open panels beside the bar without moving its islands.
     pub floating_panels: bool,
     pub hide: Hide,
+    pub edge_glow: bool,
     /// Only while the bar never hides.
     pub reserve_space: bool,
     /// App icon size in device-independent pixels.
@@ -345,6 +346,7 @@ impl Default for Bar {
             apps_on: AppsOn::Everywhere,
             floating_panels: false,
             hide: Hide::Never,
+            edge_glow: true,
             reserve_space: true,
             icon_size: 26.0,
             magnify: true,
@@ -488,6 +490,17 @@ mod tests {
         let saved = Config::parse(&toml::to_string_pretty(&c).unwrap());
         assert!(saved.bar.middle_click_closes);
         assert!(!saved.bar.magnify);
+    }
+
+    #[test]
+    fn edge_glow_defaults_on_and_remembers_when_disabled() {
+        let mut c = Config::parse("[bar]\nhide = \"always\"");
+        assert!(c.bar.edge_glow);
+
+        c.bar.edge_glow = false;
+        let saved = Config::parse(&toml::to_string_pretty(&c).unwrap());
+        assert!(!saved.bar.edge_glow);
+        assert_eq!(saved.bar.hide, Hide::Always);
     }
 
     #[test]
